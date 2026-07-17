@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOPCRAFT: SURVIVOR — agents that spend real money to survive</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --grass:#6ab04c; --grass2:#4a8c34; --dirt:#7c5a3c; --sky:#79b7ff;
+    --gold:#ffcf3f; --panel:#161d29; --panel2:#0f151f; --ink:#e8f0e3; --danger:#ff5a5a;
+    --ok:#7cff9b; --zero:#59e6ff; --money:#8dffab; --corrupt:#a040ff; --line:#26344a; --pom:#ff8a3c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; background:#080b11; color:var(--ink); font-family:'VT323',monospace; overflow:hidden;}
+  button{font-family:inherit; cursor:pointer;}
+  .pixel{font-family:'Press Start 2P',monospace;}
+  #app{position:fixed; inset:0;}
+  .screen{position:absolute; inset:0; display:none;} .screen.active{display:block;}
+
+  /* ---------- LANDING ---------- */
+  #landing{background:radial-gradient(130% 90% at 50% -10%, #12314f 0%, #0b1a2e 45%, #070d16 100%); overflow:hidden;}
+  .stars{position:absolute; inset:0; background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 20%,#cfe,transparent),radial-gradient(1px 1px at 40% 60%,#9df,transparent),radial-gradient(2px 2px at 85% 70%,#fff,transparent),radial-gradient(1px 1px at 55% 40%,#adf,transparent); opacity:.5;}
+  .brand{position:absolute; top:22px; left:24px; z-index:5; display:flex; align-items:center; gap:12px;}
+  .brand .logo{width:34px;height:34px;background:linear-gradient(180deg,var(--grass) 0 40%,var(--dirt) 40% 100%);border:3px solid #12331c;}
+  .brand .name{font-size:18px; letter-spacing:2px; text-shadow:2px 2px #12331c;}
+  #landing .wrap{position:relative; z-index:3; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px;}
+  h1.hero{font-size:46px; line-height:1.18; color:#fff; text-shadow:4px 4px 0 #0a1420; max-width:940px;}
+  h1.hero .go{color:var(--zero);}
+  .sub{font-size:25px; margin-top:22px; color:#cfe0f2; max-width:680px; line-height:1.4; text-shadow:2px 2px 0 #0a1420;}
+  .sub b{color:var(--money);}
+  .cta{margin-top:34px; background:linear-gradient(180deg,#7be9ff,#2bb8e6); color:#04222c; border:0; border-radius:10px; padding:18px 40px; font-size:15px; box-shadow:0 6px 0 #12708c, 0 10px 24px rgba(0,0,0,.4); transition:transform .08s;}
+  .cta:active{transform:translateY(4px); box-shadow:0 2px 0 #12708c;} .cta:hover{filter:brightness(1.07);}
+  .stack{position:absolute; bottom:44px; left:0; right:0; text-align:center; z-index:4; font-size:19px; color:#dff0ff; opacity:.85;}
+  .stack b{color:var(--gold);}
+  .tagline{position:absolute; bottom:16px; left:0; right:0; text-align:center; z-index:4; font-size:13px; letter-spacing:4px; color:#7fd8ee; opacity:.9;}
+
+  /* ---------- INTRO ---------- */
+  #intro{background:radial-gradient(120% 120% at 50% 0%, #14243c 0%, #070d16 70%);}
+  #intro .card{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:40px; opacity:0; transition:opacity .5s; pointer-events:none;}
+  #intro .card.show{opacity:1; pointer-events:auto;}
+  #intro .eyebrow{font-size:13px; color:var(--zero); letter-spacing:3px; margin-bottom:22px;}
+  #intro .big{font-size:29px; color:#fff; max-width:820px; line-height:1.5; text-shadow:2px 2px #000;}
+  #intro .big em{color:var(--corrupt); font-style:normal;} #intro .big span{color:var(--zero);} #intro .big b{color:var(--money);}
+  #intro .next{margin-top:38px; font-size:21px; color:#9fb4cc;} #intro .next b{color:#fff; border-bottom:2px solid var(--zero); padding-bottom:2px;}
+  .dots{position:absolute; bottom:30px; left:0; right:0; display:flex; gap:10px; justify-content:center;} .dots i{width:10px;height:10px;background:#26344a;border-radius:2px;} .dots i.on{background:var(--zero);}
+
+  /* ---------- GAME ---------- */
+  #game{background:#080b11;}
+  #scene{position:absolute; inset:0;}
+  #labels{position:absolute; inset:0; z-index:6; pointer-events:none; overflow:hidden;}
+  .flab{position:absolute; transform:translate(-50%,-100%); font-size:12px; padding:2px 6px; border-radius:6px; background:rgba(8,12,20,.85); border:1px solid var(--line); white-space:nowrap; color:#fff;}
+  .flab .p{color:var(--gold); font-size:11px;}
+  .hud{position:absolute; z-index:10;} .panel{background:linear-gradient(180deg,rgba(22,29,41,.95),rgba(15,21,31,.95)); border:2px solid var(--line); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.45);}
+
+  #topbar{top:14px; left:50%; transform:translateX(-50%); display:flex; gap:8px; pointer-events:auto;}
+  .stat{padding:8px 14px; text-align:center; min-width:92px;} .stat .k{font-size:11px; color:#8aa0bb; letter-spacing:1px;} .stat .v{font-size:25px; line-height:1; margin-top:5px;}
+  .stat .v.money{color:var(--money);} .stat .v.wave{color:var(--gold);} .stat .v.threat{color:#ff9a9a;}
+  .bar{height:8px; background:#0a121d; border-radius:6px; margin-top:7px; overflow:hidden; border:1px solid #243347;} .bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),#4fd1c5);transition:width .4s;} .bar.danger>i{background:linear-gradient(90deg,#ff8a5a,var(--danger));}
+
+  /* ZERO MARKET terminal — the star */
+  #zeroPanel{top:14px; right:14px; width:376px; max-height:calc(100% - 120px); display:flex; flex-direction:column; pointer-events:auto;}
+  #zeroPanel .zhead{display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:2px solid var(--line);}
+  #zeroPanel .zdot{width:10px;height:10px;border-radius:50%;background:var(--zero);box-shadow:0 0 10px var(--zero);}
+  #zeroPanel .ztitle{font-size:14px; letter-spacing:2px; color:#dff6ff;} #zeroPanel .ztitle b{color:var(--zero);}
+  #zeroPanel .zbal{margin-left:auto; font-size:16px; color:var(--money);}
+  #zterm{padding:10px 12px; overflow-y:auto; font-size:16px; line-height:1.35; display:flex; flex-direction:column; gap:3px;}
+  #zterm::-webkit-scrollbar{width:6px;} #zterm::-webkit-scrollbar-thumb{background:#243347;border-radius:3px;}
+  .zl{white-space:pre-wrap; word-break:break-word;} .zl .c{color:#5aa0c9;}
+  .zl.cmd{color:#bfe9ff;} .zl.cmd::before{content:"$ "; color:var(--zero);}
+  .zl.res{color:#9fb4cc;} .zl.res::before{content:"  "; }
+  .zl.pay{color:var(--money);} .zl.pay::before{content:"💸 ";}
+  .zl.pom{color:var(--pom);} .zl.pom::before{content:"🛡 ";}
+  .zl.ok{color:var(--ok);} .zl.ok::before{content:"✓ ";}
+  .zl.rev{color:#8aa0bb;} .zl.rev::before{content:"★ ";}
+  .zl.sys{color:#617ea0; font-size:14px;}
+  #zeroPanel .zfoot{padding:6px 12px; border-top:1px solid var(--line); font-size:13px; color:#5c7a99; display:flex; justify-content:space-between;}
+
+  /* left: colony + story */
+  #left{top:14px; left:14px; width:250px; padding:10px 12px; pointer-events:auto;}
+  #left h3{font-size:11px; color:#8aa0bb; letter-spacing:2px; margin-bottom:8px;}
+  .agent{display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #1a2536; font-size:16px;} .agent:last-child{border:0;}
+  .chip{width:13px;height:13px;border-radius:3px;flex:none;} .agent .an{flex:1;} .agent .pw{font-size:12px; color:var(--zero);}
+  .phase{font-size:11px;padding:2px 6px;border-radius:20px;} .phase.PLAN{background:#20304a;color:#7fb4ff;} .phase.ACT{background:#3a2f10;color:var(--gold);} .phase.OBSERVE{background:#123128;color:var(--ok);} .phase.CORRECT{background:#3a1230;color:#ff9edb;}
+  #feed{bottom:14px; left:14px; width:340px; max-height:38%; padding:10px 12px; pointer-events:auto; display:flex; flex-direction:column;}
+  #feed h3{font-size:11px; color:#8aa0bb; letter-spacing:2px; margin-bottom:8px;}
+  #feedList{overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px;}
+  #feedList::-webkit-scrollbar{width:6px;} #feedList::-webkit-scrollbar-thumb{background:#243347;border-radius:3px;}
+  .msg{font-size:17px; line-height:1.25; padding:6px 9px; background:#0e1826; border-left:3px solid var(--line); border-radius:5px;}
+  .msg.sys{border-color:#4fd1c5;} .msg.warn{border-color:var(--danger); color:#ffd3d3;} .msg.act{border-color:var(--gold);} .msg.story{border-color:var(--corrupt); color:#eddcff; font-size:18px;} .msg .who{color:var(--gold); font-size:14px;}
+
+  /* meta stack status */
+  #meta{bottom:14px; right:14px; width:376px; padding:8px 12px; pointer-events:auto; display:flex; gap:14px; flex-wrap:wrap; justify-content:center;}
+  #meta .tool{display:flex; align-items:center; gap:6px; font-size:14px; color:#9fb4cc;} #meta .tool i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);}
+
+  .hint{position:absolute; bottom:74px; left:50%; transform:translateX(-50%); z-index:11; font-size:14px; color:#7f96b3; pointer-events:none;}
+
+  /* Pomerium modal */
+  #gate{position:absolute; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(4,7,12,.72); backdrop-filter:blur(3px);}
+  #gate.show{display:flex;}
+  .gatebox{width:540px; max-width:92vw; background:linear-gradient(180deg,#1c2536,#0f151f); border:2px solid var(--pom); border-radius:14px; padding:26px; text-align:center; box-shadow:0 0 60px rgba(255,138,60,.25);}
+  .gatebox .tag{font-size:12px; letter-spacing:3px; color:var(--pom);}
+  .gatebox h2{font-size:15px; color:#fff; margin:16px 0; line-height:1.6;}
+  .gatebox .req{font-size:18px; background:#0e1826; border:1px solid var(--line); border-radius:8px; padding:12px; color:#ffe0c2; margin-bottom:8px;}
+  .gatebox .pol{font-size:15px; color:#9fb4cc; margin-bottom:20px;} .gatebox .pol b{color:var(--pom);}
+  .gatebox .btns{display:flex; gap:12px; justify-content:center;}
+  .gbtn{padding:12px 20px; border-radius:8px; border:2px solid; font-size:13px;}
+  .gbtn.deny{background:#2a1414;color:#ffb4b4;border-color:var(--danger);} .gbtn.allow{background:#14210f;color:#bfffcf;border-color:#2f6b34;} .gbtn:hover{filter:brightness(1.15);}
+
+  /* end */
+  #end{position:absolute; inset:0; z-index:40; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; background:rgba(4,7,12,.92);}
+  #end.show{display:flex;} #end h1{font-size:32px;margin-bottom:16px;text-shadow:3px 3px #000;} #end.win h1{color:var(--money);} #end.lose h1{color:var(--danger);}
+  #end p{font-size:21px;color:#c7d6ea;max-width:600px;line-height:1.45;} #end .cta{position:static;margin-top:24px;}
+  #end .recap{margin-top:16px;font-size:18px;color:var(--zero);}
+
+  @media (max-width:1000px){ #left{display:none;} h1.hero{font-size:32px;} .sub{font-size:19px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- LANDING -->
+  <section id="landing" class="screen active">
+    <div class="stars"></div>
+    <div class="brand"><div class="logo"></div><div class="name pixel">LOOPCRAFT: SURVIVOR</div></div>
+    <div class="wrap">
+      <h1 class="hero">The server is under siege.<br><span class="go">Your agents will spend real money to survive.</span></h1>
+      <p class="sub">A colony of autonomous AI agents faces waves it can't beat alone. When they need a power they don't have, they <b>shop a live marketplace and pay for it</b> — no human in the loop.</p>
+      <button class="cta pixel" id="startBtn">Enter the server ▸</button>
+    </div>
+    <div class="stack">powered by <b>Zero.xyz</b> · <b>Pomerium</b> · <b>Nexla</b> · <b>AWS</b> · <b>Akash</b></div>
+    <div class="tagline pixel">THE CURRENCY IS REAL. THE DECISIONS ARE THE AGENT'S.</div>
+  </section>
+
+  <!-- INTRO -->
+  <section id="intro" class="screen">
+    <div class="card" data-i="0"><div class="eyebrow pixel">NIGHT 0 — BOOT</div><div class="big">The old admins are gone. Something is <em>eating the server</em>, wave after wave.</div><div class="next">click to continue</div></div>
+    <div class="card" data-i="1"><div class="eyebrow pixel">YOUR COLONY</div><div class="big">You command autonomous agents. They <span>plan → act → observe → self-correct</span> on live data — you don't micromanage.</div><div class="next">click to continue</div></div>
+    <div class="card" data-i="2"><div class="eyebrow pixel">THE TWIST</div><div class="big">When agents hit a wall, they open the <span>Zero</span> marketplace, find a capability, and <b>pay real money</b> for it — voices, forecasts, defenses, on demand.</div><div class="next">click to continue</div></div>
+    <div class="card" data-i="3"><div class="eyebrow pixel">THE GUARDRAIL</div><div class="big">Money + autonomy is dangerous. Every risky spend passes a <span style="color:var(--pom)">Pomerium</span> policy gate. Nothing big runs unless policy allows it.</div><div class="next"><b>Survive 8 waves.</b> click to begin</div></div>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen">
+    <div id="scene"></div>
+    <div id="labels"></div>
+
+    <div class="hud panel" id="topbar">
+      <div class="stat"><div class="k pixel">WAVE</div><div class="v wave" id="waveV">1<span style="font-size:15px;color:#61799a">/8</span></div></div>
+      <div class="stat"><div class="k pixel">INTEGRITY</div><div class="v" id="hpV">100</div><div class="bar" id="hpBar"><i></i></div></div>
+      <div class="stat"><div class="k pixel">TREASURY</div><div class="v money" id="balV">$5.00</div></div>
+      <div class="stat"><div class="k pixel">THREATS</div><div class="v threat" id="thV">0</div></div>
+    </div>
+
+    <div class="hud panel" id="left">
+      <h3 class="pixel">COLONY</h3>
+      <div id="agentList"></div>
+    </div>
+
+    <!-- ZERO terminal -->
+    <div class="hud panel" id="zeroPanel">
+      <div class="zhead"><span class="zdot"></span><span class="ztitle pixel"><b>ZERO</b> · CAPABILITY MARKET</span><span class="zbal" id="zbal">$5.00</span></div>
+      <div id="zterm"></div>
+      <div class="zfoot"><span>x402 · pay-per-use</span><span id="spent">spent $0.00</span></div>
+    </div>
+
+    <div class="hud panel" id="feed">
+      <h3 class="pixel">CHRONICLE</h3>
+      <div id="feedList"></div>
+    </div>
+
+    <div class="hud panel" id="meta">
+      <div class="tool"><i></i>Zero — agent wallet</div>
+      <div class="tool"><i></i>Pomerium — spend gate</div>
+      <div class="tool"><i></i>Nexla — threat feed</div>
+      <div class="tool"><i></i>AWS — reasoning</div>
+      <div class="tool"><i></i>Akash — deployed</div>
+    </div>
+
+    <div class="hint">Watch the agents decide when to <b>buy</b> a power. Drag to look around.</div>
+
+    <!-- Pomerium -->
+    <div id="gate"><div class="gatebox">
+      <div class="tag pixel">🛡 POMERIUM · SPEND AUTHORIZATION</div>
+      <h2 id="gateTitle">An agent wants to make a large purchase.</h2>
+      <div class="req" id="gateReq"></div>
+      <div class="pol" id="gatePol"></div>
+      <div class="btns"><button class="gbtn deny" id="denyBtn">✋ Deny (policy default)</button><button class="gbtn allow" id="allowBtn">Authorize spend</button></div>
+    </div></div>
+
+    <!-- end -->
+    <div id="end"><h1 class="pixel" id="endTitle">SERVER HELD</h1><p id="endMsg"></p><div class="recap" id="endRecap"></div><button class="cta pixel" id="againBtn">Play again ▸</button></div>
+  </section>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+/* ============================================================
+   LOOPCRAFT: SURVIVOR — prototype (simulated Zero economy)
+   The real zero CLI wiring lives in /server (see README).
+   This front-end simulates the search→pay→review loop so the
+   game is playable standalone; when the backend is connected
+   it renders the SAME events from real `zero` calls.
+   ============================================================ */
+const screens={landing:landing,intro:intro,game:game};
+function show(n){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[n].classList.add('active');}
+document.getElementById('startBtn').onclick=()=>startIntro();
+
+let introI=0; const cards=[...document.querySelectorAll('#intro .card')], dots=[...document.querySelectorAll('.dots i')];
+function startIntro(){show('intro');introI=0;renderCard();}
+function renderCard(){cards.forEach(c=>c.classList.toggle('show',+c.dataset.i===introI));dots.forEach((d,i)=>d.classList.toggle('on',i<=introI));}
+screens.intro.onclick=()=>{introI++; if(introI>=cards.length)startGame(); else renderCard();};
+
+// ---------- capability catalog (mirrors real Zero results) ----------
+const CATALOG=[
+  {q:'real-time threat intel', name:'threatstream-live', price:0.01, effect:'foresight', desc:'pre-positions agents before the wave'},
+  {q:'text to speech voice alert', name:'elevenlabs-tts', price:0.02, effect:'rally', desc:'voice rally — agents move 40% faster'},
+  {q:'seismic / anomaly forecast', name:'forecast-api', price:0.03, effect:'forecast', desc:'reveals next wave size'},
+  {q:'auto-turret defense script', name:'turret-deploy', price:0.08, effect:'turret', desc:'builds an auto-turret (big spend)'},
+  {q:'evacuation map image', name:'flux-map-gen', price:0.05, effect:'shield', desc:'generates a shield map (+integrity)'},
+];
+const POLICY_CAP=0.04; // spends above this need Pomerium authorization
+
+// ============================================================
+//  STATE
+// ============================================================
+const G={wave:1,maxWave:8,hp:100,bal:5.00,spent:0.00,threats:0,running:false,gateOpen:false,agents:[],tick:0,bought:[]};
+const AGENTS=[{name:'Ada',color:0x4fd1c5,chip:'#4fd1c5'},{name:'Byte',color:0xffcf3f,chip:'#ffcf3f'},{name:'Cy',color:0xff7ad9,chip:'#ff7ad9'},{name:'Dot',color:0x7fb4ff,chip:'#7fb4ff'}];
+const PHASES=['PLAN','ACT','OBSERVE','CORRECT'];
+
+// ============================================================
+//  THREE.JS WORLD
+// ============================================================
+let renderer,scene,camera,sun,hemi,worldGroup,agentMeshes=[],threatMeshes=[],turrets=[],portal;
+const GRID=16; let heightMap=[];
+function initThree(){
+  const host=document.getElementById('scene');
+  renderer=new THREE.WebGLRenderer({antialias:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); host.appendChild(renderer.domElement);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x0d1a2b); scene.fog=new THREE.Fog(0x0d1a2b,20,44);
+  camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,0.1,200);
+  hemi=new THREE.HemisphereLight(0x9fc7ff,0x33502a,0.75); scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xfff2cc,0.85); sun.position.set(8,18,6); scene.add(sun);
+  worldGroup=new THREE.Group(); scene.add(worldGroup);
+  buildTerrain(); buildDecor(); buildPortal(); buildAgents();
+  addEventListener('resize',onResize); setupOrbit(); animate();
+}
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function h(x,z){return Math.floor((Math.sin(x*0.6)+Math.cos(z*0.55))*0.6+1);}
+const cube=new THREE.BoxGeometry(1,1,1); function mat(hex){return new THREE.MeshLambertMaterial({color:hex});}
+const M={grass:mat(0x5a9c3c),dirt:mat(0x7c5a3c),stone:mat(0x8a8f98),base:mat(0xcfd6df)};
+function buildTerrain(){heightMap=[];const half=GRID/2;
+  for(let x=0;x<GRID;x++){heightMap[x]=[];for(let z=0;z<GRID;z++){const gy=h(x,z);heightMap[x][z]=gy;
+    const t=new THREE.Mesh(cube,M.grass);t.position.set(x-half,gy,z-half);worldGroup.add(t);
+    for(let y=gy-1;y>=gy-2;y--){const d=new THREE.Mesh(cube,M.dirt);d.position.set(x-half,y,z-half);worldGroup.add(d);}}}
+}
+function topY(x,z){return(heightMap[x]&&heightMap[x][z]!=null)?heightMap[x][z]:1;}
+function buildDecor(){const half=GRID/2;const trunk=mat(0x6b4a2b),leaf=mat(0x3f8f3a);
+  [[13,3],[3,13],[13,13]].forEach(([x,z])=>{const y=topY(x,z);for(let i=1;i<=2;i++){const t=new THREE.Mesh(cube,trunk);t.position.set(x-half,y+i,z-half);worldGroup.add(t);}for(let lx=-1;lx<=1;lx++)for(let lz=-1;lz<=1;lz++){const l=new THREE.Mesh(cube,leaf);l.position.set(x-half+lx,y+3,z-half+lz);worldGroup.add(l);}});
+  // central base platform
+  for(let x=6;x<10;x++)for(let z=6;z<10;z++){const b=new THREE.Mesh(cube,M.base);b.position.set(x-half,topY(x,z)+1,z-half);worldGroup.add(b);}
+}
+const portalMat=new THREE.MeshLambertMaterial({color:0x59e6ff,emissive:0x1a6f88,emissiveIntensity:0.9});
+function buildPortal(){const half=GRID/2,x=8,z=2,y=topY(x,z)+1;
+  portal=new THREE.Group();
+  for(let i=0;i<3;i++){const p=new THREE.Mesh(cube,portalMat.clone());p.position.set(0,i,0);portal.add(p);}
+  const top=new THREE.Mesh(cube,portalMat.clone());top.position.set(0,3,0);top.scale.set(1.4,0.3,1.4);portal.add(top);
+  portal.position.set(x-half,y,z-half); worldGroup.add(portal); portal.userData={x,z};
+}
+function makeAgent(color){const g=new THREE.Group();const skin=mat(0xd9a066),shirt=mat(color),pants=mat(0x3a4a8c);
+  const head=new THREE.Mesh(cube,skin);head.scale.set(0.5,0.5,0.5);head.position.y=1.15;g.add(head);
+  const body=new THREE.Mesh(cube,shirt);body.scale.set(0.5,0.6,0.28);body.position.y=0.62;g.add(body);
+  const armL=new THREE.Mesh(cube,shirt);armL.scale.set(0.16,0.6,0.24);armL.position.set(-0.34,0.62,0);g.add(armL);
+  const armR=armL.clone();armR.position.x=0.34;g.add(armR);
+  const legL=new THREE.Mesh(cube,pants);legL.scale.set(0.2,0.55,0.24);legL.position.set(-0.13,0.12,0);g.add(legL);
+  const legR=legL.clone();legR.position.x=0.13;g.add(legR);
+  g.userData.parts={armL,armR,legL,legR};return g;}
+function buildAgents(){const half=GRID/2;AGENTS.forEach((a,i)=>{const mesh=makeAgent(a.color);const x=7+i%2,z=7+Math.floor(i/2);mesh.position.set(x-half,topY(x,z)+1,z-half);worldGroup.add(mesh);
+  const st={def:a,mesh,gx:x,gz:z,tx:x,tz:z,phase:0,phaseT:0,task:'idle',walk:0,speed:1,power:null,_t:null};agentMeshes.push(st);G.agents.push(st);});}
+const threatMat=new THREE.MeshLambertMaterial({color:0xa040ff,emissive:0x3a0a5a,emissiveIntensity:0.6});
+function spawnThreat(){const half=GRID/2;const edge=Math.floor(Math.random()*4);let x,z;
+  if(edge===0){x=0;z=Math.floor(Math.random()*GRID);}else if(edge===1){x=GRID-1;z=Math.floor(Math.random()*GRID);}else if(edge===2){z=0;x=Math.floor(Math.random()*GRID);}else{z=GRID-1;x=Math.floor(Math.random()*GRID);}
+  const m=new THREE.Mesh(cube,threatMat.clone());m.position.set(x-half,topY(x,z)+1,z-half);m.userData={x,z,base:topY(x,z)+1,hp:2};worldGroup.add(m);threatMeshes.push(m);G.threats++;}
+const turretMat=mat(0xffcf3f);
+function buildTurret(x,z){const half=GRID/2,y=topY(x,z)+1;const t=new THREE.Mesh(cube,turretMat);t.position.set(x-half,y,z-half);t.scale.set(0.7,1.2,0.7);worldGroup.add(t);turrets.push({mesh:t,x,z,cool:0});}
+
+let camAngle=0.6,camDist=21,camHeight=13,dragging=false,lastX=0,autoRotate=true;
+function setupOrbit(){const el=renderer.domElement;el.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;autoRotate=false;});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){camAngle-=(e.clientX-lastX)*0.008;lastX=e.clientX;}});el.addEventListener('wheel',e=>{camDist=Math.max(13,Math.min(30,camDist+e.deltaY*0.02));e.preventDefault();},{passive:false});}
+function updateCamera(){if(autoRotate)camAngle+=0.0015;camera.position.set(Math.sin(camAngle)*camDist,camHeight,Math.cos(camAngle)*camDist);camera.lookAt(0,1,0);}
+
+// ============================================================
+//  GAME LOGIC
+// ============================================================
+function startGame(){show('game'); if(!renderer)initThree(); resetState(); G.running=true; renderRoster();
+  zlog('sys','zero auth whoami  →  agent-colony-7 (managed wallet)');
+  zlog('sys','balance $5.00 · policy: spends > $'+POLICY_CAP.toFixed(2)+' need Pomerium');
+  logMsg('story','Night 1. The first wave stirs at the edges of the map.');
+  logMsg('sys','Agents online. They will decide when to buy help.');
+  clearInterval(window._sim); window._sim=setInterval(simTick,850);
+  clearInterval(window._wave); window._wave=setInterval(nextWave,15000);
+  scheduleWaveSpawns();
+}
+function resetState(){Object.assign(G,{wave:1,hp:100,bal:5.00,spent:0.00,threats:0,gateOpen:false,tick:0,bought:[]});
+  [...threatMeshes].forEach(m=>worldGroup.remove(m));threatMeshes.length=0;
+  turrets.forEach(t=>worldGroup.remove(t.mesh));turrets.length=0;
+  G.agents.forEach(a=>{a.power=null;a.speed=1;});
+  document.getElementById('zterm').innerHTML=''; document.getElementById('end').className='';
+  syncHUD();}
+
+function scheduleWaveSpawns(){ clearInterval(window._spawn);
+  window._spawn=setInterval(()=>{ if(!G.running||G.gateOpen)return; const n=Math.min(1+Math.floor(G.wave/2),4); if(threatMeshes.length< G.wave*2+2){ spawnThreat(); } },1600);
+}
+
+// --- the AI "decides to buy" loop ---
+let buyCooldown=3;
+function simTick(){ if(!G.running||G.gateOpen)return; G.tick++;
+  G.agents.forEach(stepAgent);
+  // turrets auto-fire
+  turrets.forEach(t=>{ t.cool--; if(t.cool<=0 && threatMeshes.length){ const tg=nearestThreat(t.x,t.z); if(tg){ damageThreat(tg,1); t.cool=3; } } });
+  // threats damage integrity as they reach the base
+  threatMeshes.forEach(m=>{ const d=Math.hypot(m.userData.x-8,m.userData.z-8); if(d<2.5){ G.hp=Math.max(0,G.hp-0.6); } });
+  if(G.hp<=0) return endGame(false);
+  // autonomous purchase decision
+  buyCooldown--;
+  if(buyCooldown<=0){ maybeBuy(); buyCooldown=4; }
+  syncHUD(); renderRoster();
+}
+function stepAgent(a){ a.phaseT++; if(a.phaseT>=2){a.phaseT=0;a.phase=(a.phase+1)%4;}
+  if(PHASES[a.phase]==='PLAN'){ const tg=nearestThreat(a.gx,a.gz); if(tg){a.tx=tg.userData.x;a.tz=tg.userData.z;a._t=tg;a.task='fight';} else {a.tx=8;a.tz=8;a.task='guard';} }
+  if(PHASES[a.phase]==='ACT'){ moveToward(a); }
+}
+function moveToward(a){ const step=a.speed; a.gx+=Math.sign(a.tx-a.gx)*Math.min(1,Math.abs(a.tx-a.gx)); a.gz+=Math.sign(a.tz-a.gz)*Math.min(1,Math.abs(a.tz-a.gz));
+  a.gx=Math.max(0,Math.min(GRID-1,a.gx)); a.gz=Math.max(0,Math.min(GRID-1,a.gz));
+  if(a.task==='fight'&&a._t&&threatMeshes.includes(a._t)){ if(Math.abs(a.gx-a._t.userData.x)<=1&&Math.abs(a.gz-a._t.userData.z)<=1){ damageThreat(a._t,1); } }
+}
+function nearestThreat(x,z){let best=null,bd=1e9;threatMeshes.forEach(m=>{const d=Math.hypot(m.userData.x-x,m.userData.z-z);if(d<bd){bd=d;best=m;}});return best;}
+function damageThreat(m,dmg){ m.userData.hp-=dmg; if(m.userData.hp<=0){ worldGroup.remove(m); const i=threatMeshes.indexOf(m); if(i>=0)threatMeshes.splice(i,1); G.threats=Math.max(0,G.threats-1); } }
+
+// ---------- ZERO purchase loop (simulated; mirrors real CLI) ----------
+function maybeBuy(){
+  // decide need: many threats -> want turret/foresight; low hp -> shield; small threats -> voice rally
+  const pressure = threatMeshes.length + (G.hp<50?3:0);
+  if(pressure < 3) return;
+  // pick a capability the colony doesn't already have and can afford
+  const owned=new Set(G.bought.map(b=>b.effect));
+  let want;
+  if(G.hp<45 && !owned.has('shield')) want=CATALOG.find(c=>c.effect==='shield');
+  else if(threatMeshes.length>=5 && !owned.has('turret')) want=CATALOG.find(c=>c.effect==='turret');
+  else if(!owned.has('rally')) want=CATALOG.find(c=>c.effect==='rally');
+  else if(!owned.has('foresight')) want=CATALOG.find(c=>c.effect==='foresight');
+  else want=CATALOG.find(c=>!owned.has(c.effect));
+  if(!want) return;
+  if(want.price>G.bal){ zlog('sys','insufficient balance for '+want.name+' — holding'); return; }
+  const agent=G.agents[Math.floor(Math.random()*G.agents.length)];
+  runZeroPurchase(agent,want);
+}
+
+async function runZeroPurchase(agent,cap){
+  G.gateForNonBlocking=true;
+  zlog('cmd',`zero search "${cap.q}"`);
+  await wait(500);
+  zlog('res',`z_${rand()}.1  ${cap.name}   $${cap.price.toFixed(3)}/call  ★4.8`);
+  zlog('res',`z_${rand()}.2  (alt)         $${(cap.price*1.6).toFixed(3)}/call  ★4.4`);
+  logMsg('act',`<span class="who">${agent.def.name}</span> hit a wall and is shopping Zero for “${cap.q}”.`);
+  await wait(450);
+  zlog('cmd',`zero get z_${rand()}.1 --formatted`);
+  await wait(400);
+  zlog('res',`${cap.name} · ${cap.desc}`);
+  // Pomerium gate for large spends
+  if(cap.price>POLICY_CAP){
+    zlog('pom',`Pomerium: spend $${cap.price.toFixed(3)} > cap $${POLICY_CAP.toFixed(2)} — authorization required`);
+    openGate(agent,cap);
+    return; // resumes in resolveGate
+  }
+  await settlePurchase(agent,cap,false);
+}
+async function settlePurchase(agent,cap,authorized){
+  zlog('cmd',`zero fetch …/${cap.name} --capability z --max-pay ${(cap.price+0.001).toFixed(3)}`);
+  await wait(650);
+  G.bal-=cap.price; G.spent+=cap.price; G.bought.push(cap);
+  zlog('pay',`paid $${cap.price.toFixed(3)} USDC via x402 · balance $${G.bal.toFixed(2)}`);
+  await wait(250);
+  zlog('ok',`${cap.name} acquired → ${cap.desc}`);
+  applyEffect(agent,cap);
+  await wait(250);
+  zlog('rev',`zero review --success --value 5  “${cap.effect} worked; ${cap.price<0.03?'cheap':'pricey but'} effective”`);
+  logMsg('sys',`Colony bought <b>${cap.name}</b> ($${cap.price.toFixed(3)})${authorized?' — you authorized it':''}. ${cap.desc}.`);
+  syncHUD();
+}
+function applyEffect(agent,cap){
+  if(cap.effect==='turret'){ buildTurret(8+(Math.random()<0.5?-3:3),8); }
+  else if(cap.effect==='shield'){ G.hp=Math.min(100,G.hp+22); }
+  else if(cap.effect==='rally'){ G.agents.forEach(a=>a.speed=1.6); }
+  else if(cap.effect==='foresight'){ /* clears 2 threats via pre-positioning */ threatMeshes.slice(0,2).forEach(m=>damageThreat(m,5)); }
+  else if(cap.effect==='forecast'){ logMsg('sys',`Forecast: next wave ~${G.wave*2+2} threats.`); }
+  if(agent) agent.power=cap.effect;
+}
+
+// ---------- Pomerium ----------
+let pendingBuy=null;
+function openGate(agent,cap){ G.gateOpen=true; pendingBuy={agent,cap};
+  document.getElementById('gateTitle').innerHTML=`Agent <b style="color:#ffcf3f">${agent.def.name}</b> wants to buy a capability that exceeds the auto-spend cap.`;
+  document.getElementById('gateReq').textContent=`zero fetch ${cap.name} · pay $${cap.price.toFixed(3)} USDC`;
+  document.getElementById('gatePol').innerHTML=`Policy <b>agent-spend-limit</b> ($${POLICY_CAP.toFixed(2)}/call) requires Overseer authorization.`;
+  document.getElementById('gate').classList.add('show');
+  logMsg('warn',`Pomerium held ${agent.def.name}'s $${cap.price.toFixed(3)} purchase for your approval.`);
+}
+document.getElementById('denyBtn').onclick=()=>resolveGate(false);
+document.getElementById('allowBtn').onclick=()=>resolveGate(true);
+async function resolveGate(allow){ document.getElementById('gate').classList.remove('show'); G.gateOpen=false; const {agent,cap}=pendingBuy; pendingBuy=null;
+  if(allow){ zlog('pom','Pomerium: AUTHORIZED by Overseer — releasing payment'); await settlePurchase(agent,cap,true); }
+  else { zlog('pom','Pomerium: DENIED — payment blocked, no funds spent'); logMsg('sys',`You denied the spend. Safer, but the colony fights on without it.`); }
+}
+
+// ---------- waves ----------
+const BEATS=['Night {n}. The swarm thickens at the treeline.','Night {n}. A bigger push — the agents adapt.','Night {n}. Quiet, then a surge from the north.','Night {n}. The colony holds, barely.','Night {n}. Something large is coming.'];
+function nextWave(){ if(!G.running)return; G.wave++; if(G.wave>G.maxWave)return endGame(true);
+  logMsg('story',BEATS[(G.wave-1)%BEATS.length].replace('{n}',G.wave));
+  const burst=Math.min(2+G.wave,7); for(let i=0;i<burst;i++) setTimeout(spawnThreat,i*250);
+  syncHUD();
+}
+
+function endGame(win){ G.running=false; clearInterval(window._sim);clearInterval(window._wave);clearInterval(window._spawn);
+  const end=document.getElementById('end'); end.className=(win?'win':'lose')+' show';
+  document.getElementById('endTitle').textContent=win?'SERVER HELD':'SERVER OVERRUN';
+  document.getElementById('endMsg').innerHTML=win
+    ?`Your colony survived all 8 waves. Every defense was a decision the agents made and paid for themselves — while Pomerium kept the spending honest.`
+    :`The waves broke through. The agents kept buying and adapting to the end — next run, authorize the big spends sooner.`;
+  document.getElementById('endRecap').innerHTML=`Autonomous spend this run: <b>$${G.spent.toFixed(3)}</b> across ${G.bought.length} capabilities.`;
+}
+document.getElementById('againBtn').onclick=()=>{document.getElementById('end').classList.remove('show');startGame();};
+
+// ---------- HUD ----------
+function syncHUD(){ document.getElementById('waveV').innerHTML=`${G.wave}<span style="font-size:15px;color:#61799a">/8</span>`;
+  document.getElementById('hpV').textContent=Math.round(G.hp);
+  document.getElementById('balV').textContent='$'+G.bal.toFixed(2);
+  document.getElementById('zbal').textContent='$'+G.bal.toFixed(2);
+  document.getElementById('thV').textContent=threatMeshes.length;
+  document.getElementById('spent').textContent='spent $'+G.spent.toFixed(2);
+  const bar=document.getElementById('hpBar');bar.querySelector('i').style.width=G.hp+'%';bar.classList.toggle('danger',G.hp<40);
+}
+function renderRoster(){ document.getElementById('agentList').innerHTML=G.agents.map(a=>{const ph=PHASES[a.phase];const pw=a.power?`<span class="pw">+${a.power}</span>`:'';return `<div class="agent"><span class="chip" style="background:${a.def.chip}"></span><span class="an">${a.def.name}</span>${pw}<span class="phase ${ph}">${ph}</span></div>`;}).join(''); }
+function logMsg(type,html){const list=document.getElementById('feedList');const d=document.createElement('div');d.className='msg '+type;d.innerHTML=html;list.appendChild(d);list.scrollTop=list.scrollHeight;while(list.children.length>40)list.removeChild(list.firstChild);}
+function zlog(type,text){const t=document.getElementById('zterm');const d=document.createElement('div');d.className='zl '+type;d.textContent=text;t.appendChild(d);t.scrollTop=t.scrollHeight;while(t.children.length>120)t.removeChild(t.firstChild);}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+function rand(){return Math.random().toString(36).slice(2,6);}
+
+// ---------- render ----------
+const _v=new THREE.Vector3(); let labelEls=[]; const labelHost=document.getElementById('labels');
+function animate(){ requestAnimationFrame(animate); const t=performance.now()*0.001; updateCamera(); const half=GRID/2;
+  agentMeshes.forEach(a=>{ const tx=a.gx-half,tz=a.gz-half,ty=topY(a.gx,a.gz)+1;
+    a.mesh.position.x+=(tx-a.mesh.position.x)*0.15; a.mesh.position.z+=(tz-a.mesh.position.z)*0.15; a.mesh.position.y+=(ty-a.mesh.position.y)*0.2;
+    const moving=Math.abs(tx-a.mesh.position.x)+Math.abs(tz-a.mesh.position.z)>0.05; a.walk+=moving?0.3:0.1; const sw=Math.sin(a.walk*2)*(moving?0.5:0.08);
+    const p=a.mesh.userData.parts; if(p){p.legL.rotation.x=sw;p.legR.rotation.x=-sw;p.armL.rotation.x=-sw;p.armR.rotation.x=sw;}
+    if(moving)a.mesh.rotation.y+=(Math.atan2(tx-a.mesh.position.x,tz-a.mesh.position.z)-a.mesh.rotation.y)*0.2; });
+  threatMeshes.forEach((m,i)=>{ // crawl toward base
+    if(G.running && !G.gateOpen && Math.random()<0.02){ m.userData.x+=Math.sign(8-m.userData.x); m.userData.z+=Math.sign(8-m.userData.z); }
+    const tx=m.userData.x-half,tz=m.userData.z-half; m.position.x+=(tx-m.position.x)*0.1; m.position.z+=(tz-m.position.z)*0.1;
+    m.position.y=(topY(m.userData.x,m.userData.z)+1)+Math.abs(Math.sin(t*4+i))*0.15; m.material.emissiveIntensity=0.4+Math.sin(t*3+i)*0.25; });
+  turrets.forEach(tr=>{ tr.mesh.rotation.y=t*2; });
+  if(portal){ portal.children.forEach((c,i)=>{ c.material.emissiveIntensity=0.6+Math.sin(t*2+i)*0.4; }); portal.rotation.y=Math.sin(t*0.5)*0.1; }
+  updateLabels(); renderer.render(scene,camera);
+}
+function updateLabels(){ if(labelEls.length!==agentMeshes.length){labelHost.innerHTML='';labelEls=agentMeshes.map(()=>{const e=document.createElement('div');e.className='flab';labelHost.appendChild(e);return e;});}
+  agentMeshes.forEach((a,i)=>{ _v.set(a.mesh.position.x,a.mesh.position.y+1.7,a.mesh.position.z);_v.project(camera); const x=(_v.x*0.5+0.5)*innerWidth,y=(-_v.y*0.5+0.5)*innerHeight; const el=labelEls[i]; if(_v.z>1){el.style.display='none';return;} el.style.display='block'; el.style.left=x+'px';el.style.top=y+'px'; el.innerHTML=`${a.def.name} <span class="p">${PHASES[a.phase]}</span>`; });
+  // portal label
+}
+</script>
+</body>
+</html>
