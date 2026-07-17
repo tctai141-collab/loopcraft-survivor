@@ -21,27 +21,31 @@ A colony of AI agents defends a blockworld against escalating waves. When they h
 | **Autonomy** | Agents run plan→act→observe→self-correct on a live threat feed and **autonomously discover + purchase** capabilities with real money. No manual step. |
 | **Idea** | Agent observability + **governed autonomous spend** — a real, current problem, shown as a game anyone understands in 10 seconds. |
 | **Technical Implementation** | Real `zero` CLI integration (search→get→fetch→review), a Pomerium spend-gate, x402 payments, streamed to a live 3D client. |
-| **Tool Use** | **5 sponsors, load-bearing:** Zero (agent wallet/market), Pomerium (spend gate), Nexla (data feed), AWS Bedrock (reasoning), Akash (deploy). |
+| **Tool Use** | **Load-bearing sponsors:** Zero (agent wallet/market + real x402 payments), Nexla (real-time data feed), Akash (decentralized deploy + **akashml** inference brain), Pomerium (spend gate). |
 | **Presentation** | A Minecraft world + a live payment terminal + the Pomerium "block it live" moment. Demoable in 3 minutes. |
 
-## Sponsor stack
+## Sponsor stack (3 core, real)
 
 - **Zero.xyz** — the agents' wallet and capability marketplace. Real search + real x402 payment. *(core)*
-- **Pomerium** — identity-aware policy gate: authorizes every agent spend over the cap. *(core)*
-- **Nexla** — real-time data plane feeding the threat waves.
-- **AWS Bedrock** — the reasoning brain that decides *what* to buy.
-- **Akash** — decentralized compute for deployment.
+- **Nexla** — real-time data plane feeding the threat waves. Real service-key auth + live records. *(core)*
+- **Akash** — decentralized deployment (public URL), **and** `akashml` inference as the agents' reasoning brain (OpenAI-compatible). *(core)*
+- **Pomerium** — identity-aware policy gate: authorizes every agent spend over the cap.
 - **ElevenLabs** *(bonus)* — agent voices; can be purchased *through Zero*.
+
+Each has a proof: `npm run zero-demo`, `npm run nexla-demo`, and a live Akash URL. See [`docs/SETUP.md`](docs/SETUP.md).
 
 ## Architecture
 
 ```
 public/index.html        3D voxel game (Three.js) + live Zero terminal + Pomerium modal
-server/index.js          serves the game; POST /api/zero/buy runs a REAL Zero purchase
+server/index.js          serves the game; /api/zero/buy (real purchase), /api/nexla/feed (live data)
 server/zero.js           wrapper over the real `zero` CLI (search/get/fetch/review)
+server/nexla.js          real Nexla client — service-key auth + live records -> threat signal
 server/pomerium.js       spend-policy gate (mirrors the real Pomerium policy)
-server/agents.js         decides which capability to buy (heuristic; AWS Bedrock optional)
-server/zero-demo.js      `npm run zero-demo` — proves the real payment loop from the terminal
+server/agents.js         decides which capability to buy (akashml LLM; heuristic fallback)
+server/zero-demo.js      `npm run zero-demo`  — proves the real payment loop
+server/nexla-demo.js     `npm run nexla-demo` — proves the real data feed
+Dockerfile / deploy.yaml Akash deployment (coupon AKASHLOOP25 for $25 free credits)
 ```
 
 **Two modes, one codebase:**

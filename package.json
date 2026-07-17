@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
-    "zero-demo": "node server/zero-demo.js"
+    "zero-demo": "node server/zero-demo.js",
+    "nexla-demo": "node server/nexla-demo.js"
   },
   "dependencies": {
     "express": "^4.19.2",

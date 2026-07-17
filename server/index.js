@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as zero from './zero.js';
+import * as nexla from './nexla.js';
 import { authorizeSpend, SPEND_CAP } from './pomerium.js';
 import { decideCapability } from './agents.js';
 
@@ -25,6 +26,17 @@ const term = (kind, text) => broadcast({ type: 'zero', kind, text });
 
 app.get('/api/health', async (_req, res) => {
   res.json({ ok: true, identity: await zero.whoami(), spendCap: SPEND_CAP });
+});
+
+// Live real-time data plane via Nexla — drives the game's threat waves.
+app.get('/api/nexla/feed', async (_req, res) => {
+  try {
+    const signal = await nexla.threatSignal();
+    broadcast({ type: 'nexla', signal });
+    res.json(signal);
+  } catch (e) {
+    res.status(502).json({ error: e.message });
+  }
 });
 
 // The money shot: a real, autonomous, policy-gated Zero purchase.
